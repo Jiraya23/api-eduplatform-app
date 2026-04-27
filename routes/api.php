@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CategorieController;
+use App\Http\Controllers\Api\FormationController;
+use App\Http\Controllers\Api\InscriptionController;
+use App\Http\Controllers\Api\LeconController;
+use App\Http\Controllers\Api\QuizController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| Routes publiques (sans auth) : catalogue, détail
+| Routes protégées (Sanctum) : inscription, progression, admin
+|
+| SOLID: Controllers = requête/réponse uniquement
+| La logique métier est dans Services, validation dans FormRequests
+|
+*/
+
+// ============================================================
+// ROUTES PUBLIQUES (sans authentification)
+// ============================================================
+
+// Authentification (Rate Limited)
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:3,1')
+    ->name('api.register');
+
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('api.login');
+
+// Catalogue public
+Route::get('/formations', [FormationController::class, 'index'])->name('api.formations.index');
+Route::get('/formations/featured', [FormationController::class, 'featured'])->name('api.formations.featured');
+Route::get('/formations/search', [FormationController::class, 'search'])->name('api.formations.search');
+Route::get('/formations/{id}', [FormationController::class, 'show'])->name('api.formations.show');
+
+// Catégories
+Route::get('/categories', [CategorieController::class, 'index'])->name('api.categories.index');
+Route::get('/categories/{id}/formations', [CategorieController::class, 'formations'])->name('api.categories.formations');
+
+// ============================================================
+// ROUTES PROTÉGÉES (Sanctum + Rate Limit 60/min)
+// ============================================================
+Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+    
+    // User courant
+    Route::get('/me', [AuthController::class, 'me'])->name('api.me');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
+    
+    // Enrollment direct sur formation
+    Route::post('/formations/{id}/enroll', [FormationController::class, 'enroll'])->name('api.formations.enroll');
+
+    // Inscriptions (apprenant)
+    Route::get('/me/formations', [InscriptionController::class, 'myFormations'])->name('api.me.formations');
+    Route::get('/me/stats', [InscriptionController::class, 'myStats'])->name('api.me.stats');
+    Route::post('/inscriptions', [InscriptionController::class, 'store'])->name('api.inscriptions.store');
+    Route::delete('/inscriptions/{formationId}', [InscriptionController::class, 'destroy'])->name('api.inscriptions.destroy');
+    
+    // Progression leçons
+    Route::get('/lecons/{id}', [LeconController::class, 'show'])->name('api.lecons.show');
+    Route::get('/lecons/{id}/next', [LeconController::class, 'next'])->name('api.lecons.next');
+    Route::get('/lecons/{id}/previous', [LeconController::class, 'previous'])->name('api.lecons.previous');
+    Route::post('/lecons/{id}/complete', [LeconController::class, 'complete'])->name('api.lecons.complete');
+    
+    // Quiz
+    Route::get('/lecons/{leconId}/quiz', [QuizController::class, 'show'])->name('api.quiz.show');
+    Route::post('/quizzes/{quizId}/submit', [QuizController::class, 'submit'])->name('api.quiz.submit');
+    
+    // ============================================================
+    // ROUTES ADMIN (rôle: super_admin ou admin)
+    // ============================================================
+    Route::middleware('role:super_admin|admin')->prefix('admin')->group(function () {
+        
+        // Formations
+        Route::get('/formations', [FormationController::class, 'index'])->name('api.admin.formations.index');
+        Route::post('/formations', [FormationController::class, 'store'])->name('api.admin.formations.store');
+        Route::put('/formations/{id}', [FormationController::class, 'update'])->name('api.admin.formations.update');
+        Route::delete('/formations/{id}', [FormationController::class, 'destroy'])->name('api.admin.formations.destroy');
+        Route::patch('/formations/{id}/publish', [FormationController::class, 'publish'])->name('api.admin.formations.publish');
+        Route::patch('/formations/{id}/unpublish', [FormationController::class, 'unpublish'])->name('api.admin.formations.unpublish');
+        
+        // Catégories
+        Route::post('/categories', [CategorieController::class, 'store'])->name('api.admin.categories.store');
+        Route::put('/categories/{id}', [CategorieController::class, 'update'])->name('api.admin.categories.update');
+        Route::delete('/categories/{id}', [CategorieController::class, 'destroy'])->name('api.admin.categories.destroy');
+        
+        // Inscriptions (gestion)
+        Route::get('/formations/{formationId}/inscriptions', [InscriptionController::class, 'byFormation'])
+            ->name('api.admin.inscriptions.by-formation');
+    });
+    
+});
+
+// ============================================================
+// ROUTE DE TEST / SANCTÉ
+// ============================================================
+Route::get('/health', fn() => response()->json(['status' => 'ok']))->name('api.health');
