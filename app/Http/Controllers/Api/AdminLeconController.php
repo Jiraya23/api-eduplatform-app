@@ -29,6 +29,25 @@ final class AdminLeconController extends Controller
     ) {}
 
     /**
+     * GET /api/admin/lecons/{id}
+     * Récupérer une leçon individuelle
+     */
+    public function show(int $id): JsonResponse
+    {
+        try {
+            $lecon = $this->adminLeconService->getLecon($id);
+
+            return $this->successResponse(
+                new LeconResource($lecon->load(['ressources', 'quiz'])),
+                'Leçon récupérée'
+            );
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+
+    /**
      * GET /api/admin/modules/{moduleId}/lecons
      * Liste toutes les leçons d'un module (tous statuts)
      */

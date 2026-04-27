@@ -19,8 +19,10 @@ final class StoreFormationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // Seuls les admins/formateurs peuvent créer
-        return $this->user()?->hasRole('admin') || $this->user()?->hasRole('formateur');
+        // Seuls les admins/super_admin/formateurs peuvent créer
+        return $this->user()?->hasRole('admin') || 
+               $this->user()?->hasRole('super_admin') ||
+               $this->user()?->hasRole('formateur');
     }
 
     /**

@@ -32,7 +32,6 @@ return [
 
     'max_age' => 0,
 
-    // false car on n'utilise pas les cookies
-    // On utilise les tokens Bearer dans le header Authorization
-    'supports_credentials' => false,
+    // true car on utilise credentials (cookies pour le middleware Next.js + tokens)
+    'supports_credentials' => true,
 ];

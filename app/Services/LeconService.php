@@ -59,12 +59,8 @@ final readonly class LeconService
             ->where('formation_id', $formationId)
             ->first();
 
-        $lecon->completed = $inscription
-            ? \App\Models\Progression_Lecon::where('inscription_id', $inscription->id)
-                ->where('lecon_id', $leconId)
-                ->where('est_terminee', true)
-                ->exists()
-            : false;
+        // Progression désactivée pour l'instant
+        $lecon->completed = false;
 
         return $lecon;
     }
@@ -112,40 +108,8 @@ final readonly class LeconService
             throw new \RuntimeException('Inscription introuvable');
         }
 
-        // Créer ou mettre à jour la progression de la leçon
-        $progression = \App\Models\Progression_Lecon::where('inscription_id', $inscription->id)
-            ->where('lecon_id', $leconId)
-            ->first();
-
-        if (!$progression) {
-            $baseEntity = \App\Models\BaseEntity::create([
-                'entity_type' => 'progression_lecon',
-                'is_active'   => true,
-            ]);
-
-            \App\Models\Progression_Lecon::create([
-                'base_entity_id'           => $baseEntity->id,
-                'inscription_id'           => $inscription->id,
-                'lecon_id'                 => $leconId,
-                'pourcentage'              => 100,
-                'est_terminee'             => true,
-                'date_derniere_mise_a_jour'=> now(),
-            ]);
-        } else {
-            $progression->update([
-                'pourcentage'              => 100,
-                'est_terminee'             => true,
-                'date_derniere_mise_a_jour'=> now(),
-            ]);
-        }
-
-        // Recalcule le % global de l'inscription
-        $totalLecons    = \App\Models\Lecon::whereHas('module', fn($q) => $q->where('formation_id', $formationId))->count();
-        $terminees      = \App\Models\Progression_Lecon::where('inscription_id', $inscription->id)->where('est_terminee', true)->count();
-        $pourcentage    = $totalLecons > 0 ? round(($terminees / $totalLecons) * 100, 2) : 0;
-
+        // Progression désactivée pour l'instant - juste met à jour la date
         $inscription->update([
-            'completion_pourcentage'   => $pourcentage,
             'date_derniere_activite'   => now(),
         ]);
     }

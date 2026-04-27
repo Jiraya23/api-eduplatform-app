@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\LeconController;
 use App\Http\Controllers\Api\AdminLeconController;
 use App\Http\Controllers\Api\AdminQuizController;
+use App\Http\Controllers\Api\AdminRessourceController;
+use App\Http\Controllers\Api\FileUploadController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\UserController;
@@ -113,6 +115,8 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
             ->name('api.admin.modules.destroy');
 
         // Leçons (admin)
+        Route::get('/lecons/{id}', [AdminLeconController::class, 'show'])
+            ->name('api.admin.lecons.show');
         Route::get('/modules/{moduleId}/lecons', [AdminLeconController::class, 'index'])
             ->name('api.admin.lecons.index');
         Route::post('/modules/{moduleId}/lecons', [AdminLeconController::class, 'store'])
@@ -125,6 +129,18 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
             ->name('api.admin.lecons.publish');
         Route::patch('/lecons/{id}/unpublish', [AdminLeconController::class, 'unpublish'])
             ->name('api.admin.lecons.unpublish');
+
+        // Ressources (admin)
+        Route::get('/lecons/{leconId}/ressources', [AdminRessourceController::class, 'index'])
+            ->name('api.admin.ressources.index');
+        Route::post('/lecons/{leconId}/ressources', [AdminRessourceController::class, 'store'])
+            ->name('api.admin.ressources.store');
+        Route::delete('/ressources/{id}', [AdminRessourceController::class, 'destroy'])
+            ->name('api.admin.ressources.destroy');
+
+        // Upload de fichiers
+        Route::post('/upload', [FileUploadController::class, 'upload'])
+            ->name('api.admin.upload');
 
         // Quiz (admin)
         Route::get('/quizzes', [AdminQuizController::class, 'index'])

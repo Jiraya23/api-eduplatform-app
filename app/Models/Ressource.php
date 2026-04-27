@@ -13,6 +13,9 @@ class Ressource extends Model
 
     protected $table = 'ressources';
 
+    // Désactiver les timestamps car pas présents dans la table
+    public $timestamps = false;
+
     protected $fillable = [
         'base_entity_id',
         'lecon_id',

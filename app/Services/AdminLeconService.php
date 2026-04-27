@@ -28,6 +28,22 @@ final readonly class AdminLeconService
     ) {}
 
     /**
+     * Récupérer une leçon par ID (admin)
+     *
+     * @throws \RuntimeException Si leçon non trouvée
+     */
+    public function getLecon(int $id): Lecon
+    {
+        $lecon = $this->leconRepository->findById($id);
+
+        if (!$lecon) {
+            throw new \RuntimeException('Leçon non trouvée');
+        }
+
+        return $lecon;
+    }
+
+    /**
      * Récupérer toutes les leçons d'un module (admin — tous statuts)
      *
      * @throws \RuntimeException Si module non trouvé

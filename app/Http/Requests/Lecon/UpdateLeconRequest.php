@@ -24,6 +24,7 @@ final class UpdateLeconRequest extends FormRequest
     {
         return [
             'titre'                        => ['sometimes', 'string', 'min:3', 'max:255'],
+            'description'                  => ['sometimes', 'nullable', 'string'], // Alias pour contenu_texte
             'contenu_texte'                => ['sometimes', 'nullable', 'string'],
             'contenu_sections'             => ['sometimes', 'nullable', 'array'],
             'contenu_sections.*.number'    => ['required_with:contenu_sections', 'string'],
@@ -33,11 +34,15 @@ final class UpdateLeconRequest extends FormRequest
             'key_principles.*.title'       => ['required_with:key_principles', 'string', 'max:100'],
             'key_principles.*.description' => ['required_with:key_principles', 'string'],
             'key_takeaway'                 => ['sometimes', 'nullable', 'string', 'max:500'],
+            'video_url'                    => ['sometimes', 'nullable', 'url', 'max:500'], // Alias pour url_video
             'url_video'                    => ['sometimes', 'nullable', 'url', 'max:500'],
+            'duree'                        => ['sometimes', 'nullable', 'integer', 'min:0'], // Alias pour duree_minutes
+            'duree_minutes'                => ['sometimes', 'nullable', 'integer', 'min:0'],
             'duree_affichage'              => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,2}:\d{2}$/'],
             'duree_video_secondes'         => ['sometimes', 'nullable', 'integer', 'min:0'],
             'ordre'                        => ['sometimes', 'integer', 'min:0'],
             'status'                       => ['sometimes', 'in:draft,published'],
+            'est_publiee'                  => ['sometimes', 'boolean'], // Alias pour status
         ];
     }
 
@@ -53,17 +58,33 @@ final class UpdateLeconRequest extends FormRequest
 
     public function getLeconData(): array
     {
-        return array_filter([
+        // Mapper les champs frontend vers les champs base de données
+        $data = array_filter([
             'titre'                => $this->input('titre'),
-            'contenu_texte'        => $this->input('contenu_texte'),
+            'contenu_texte'        => $this->input('description') ?? $this->input('contenu_texte'),
             'contenu_sections'     => $this->input('contenu_sections'),
             'key_principles'       => $this->input('key_principles'),
             'key_takeaway'         => $this->input('key_takeaway'),
-            'url_video'            => $this->input('url_video'),
+            'url_video'            => $this->input('video_url') ?? $this->input('url_video'),
             'duree_affichage'      => $this->input('duree_affichage'),
             'duree_video_secondes' => $this->input('duree_video_secondes'),
             'ordre'                => $this->input('ordre'),
             'status'               => $this->input('status'),
         ], fn ($v) => $v !== null);
+
+        // Gérer duree_minutes → duree_affichage (conversion minutes → HH:MM)
+        $dureeMinutes = $this->input('duree') ?? $this->input('duree_minutes');
+        if ($dureeMinutes !== null) {
+            $hours = floor($dureeMinutes / 60);
+            $mins = $dureeMinutes % 60;
+            $data['duree_affichage'] = sprintf('%d:%02d', $hours, $mins);
+        }
+
+        // Gérer est_publiee → status
+        if ($this->has('est_publiee')) {
+            $data['status'] = $this->input('est_publiee') ? 'published' : 'draft';
+        }
+
+        return $data;
     }
 }

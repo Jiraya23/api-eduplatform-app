@@ -17,6 +17,7 @@ final class StoreLeconRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->hasRole('admin') || 
+               $this->user()?->hasRole('super_admin') ||
                $this->user()?->hasRole('formateur');
     }
 
