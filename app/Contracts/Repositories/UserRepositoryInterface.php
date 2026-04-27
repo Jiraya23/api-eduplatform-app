@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace App\Contracts\Repositories;
 
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface UserRepositoryInterface
 {
+    /**
+     * Récupérer tous les utilisateurs paginés avec filtres optionnels
+     */
+    public function getAllPaginated(int $perPage = 15, ?string $search = null, ?string $role = null): LengthAwarePaginator;
+
     /**
      * Trouver un utilisateur par ID
      */

@@ -6,6 +6,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Hash;
 
@@ -15,9 +16,28 @@ final class UserRepository implements UserRepositoryInterface
         private readonly User $model
     ) {}
 
+    public function getAllPaginated(int $perPage = 15, ?string $search = null, ?string $role = null): LengthAwarePaginator
+    {
+        $query = $this->model->with('roles');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                  ->orWhere('last_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($role) {
+            $query->whereHas('roles', fn ($q) => $q->where('name', $role));
+        }
+
+        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+    }
+
     public function findById(int $id): ?User
     {
-        return $this->model->find($id);
+        return $this->model->with('roles')->find($id);
     }
 
     public function findByEmail(string $email): ?User

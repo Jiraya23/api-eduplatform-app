@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Lecon\StoreLeconRequest;
+use App\Http\Requests\Lecon\UpdateLeconRequest;
+use App\Http\Resources\LeconResource;
+use App\Services\AdminLeconService;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
+
+/**
+ * Admin Leçon Controller
+ *
+ * SOLID - SRP: Reçoit requête + retourne réponse uniquement.
+ * Logique métier déléguée à AdminLeconService.
+ * Séparé de LeconController (apprenant) — responsabilités distinctes.
+ * Réponses standardisées via ApiResponse trait.
+ */
+final class AdminLeconController extends Controller
+{
+    use ApiResponse;
+
+    public function __construct(
+        private readonly AdminLeconService $adminLeconService
+    ) {}
+
+    /**
+     * GET /api/admin/modules/{moduleId}/lecons
+     * Liste toutes les leçons d'un module (tous statuts)
+     */
+    public function index(int $moduleId): JsonResponse
+    {
+        try {
+            $lecons = $this->adminLeconService->getByModule($moduleId);
+
+            return $this->successResponse(
+                LeconResource::collection($lecons),
+                'Leçons récupérées'
+            );
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+
+    /**
+     * POST /api/admin/modules/{moduleId}/lecons
+     * Créer une leçon dans un module
+     */
+    public function store(StoreLeconRequest $request, int $moduleId): JsonResponse
+    {
+        try {
+            $lecon = $this->adminLeconService->createLecon(
+                $moduleId,
+                $request->getLeconData()
+            );
+
+            return $this->createdResponse(
+                new LeconResource($lecon->load('ressources', 'quiz')),
+                'Leçon créée avec succès'
+            );
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+
+    /**
+     * PUT /api/admin/lecons/{id}
+     * Mettre à jour une leçon
+     */
+    public function update(UpdateLeconRequest $request, int $id): JsonResponse
+    {
+        try {
+            $lecon = $this->adminLeconService->updateLecon($id, $request->getLeconData());
+
+            return $this->successResponse(
+                new LeconResource($lecon->load('ressources', 'quiz')),
+                'Leçon mise à jour'
+            );
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+
+    /**
+     * DELETE /api/admin/lecons/{id}
+     * Supprimer une leçon
+     */
+    public function destroy(int $id): JsonResponse
+    {
+        try {
+            $this->adminLeconService->deleteLecon($id);
+
+            return $this->successResponse(message: 'Leçon supprimée');
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+
+    /**
+     * PATCH /api/admin/lecons/{id}/publish
+     * Publier une leçon
+     */
+    public function publish(int $id): JsonResponse
+    {
+        try {
+            $lecon = $this->adminLeconService->publishLecon($id);
+
+            return $this->successResponse(
+                new LeconResource($lecon),
+                'Leçon publiée'
+            );
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+
+    /**
+     * PATCH /api/admin/lecons/{id}/unpublish
+     * Dépublier une leçon
+     */
+    public function unpublish(int $id): JsonResponse
+    {
+        try {
+            $lecon = $this->adminLeconService->unpublishLecon($id);
+
+            return $this->successResponse(
+                new LeconResource($lecon),
+                'Leçon dépubliée'
+            );
+
+        } catch (\RuntimeException $e) {
+            return $this->notFoundResponse($e->getMessage());
+        }
+    }
+}

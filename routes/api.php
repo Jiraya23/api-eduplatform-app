@@ -7,8 +7,11 @@ use App\Http\Controllers\Api\CategorieController;
 use App\Http\Controllers\Api\FormationController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\LeconController;
+use App\Http\Controllers\Api\AdminLeconController;
+use App\Http\Controllers\Api\AdminQuizController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -108,6 +111,52 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
             ->name('api.admin.modules.update');
         Route::delete('/modules/{id}', [ModuleController::class, 'destroy'])
             ->name('api.admin.modules.destroy');
+
+        // Leçons (admin)
+        Route::get('/modules/{moduleId}/lecons', [AdminLeconController::class, 'index'])
+            ->name('api.admin.lecons.index');
+        Route::post('/modules/{moduleId}/lecons', [AdminLeconController::class, 'store'])
+            ->name('api.admin.lecons.store');
+        Route::put('/lecons/{id}', [AdminLeconController::class, 'update'])
+            ->name('api.admin.lecons.update');
+        Route::delete('/lecons/{id}', [AdminLeconController::class, 'destroy'])
+            ->name('api.admin.lecons.destroy');
+        Route::patch('/lecons/{id}/publish', [AdminLeconController::class, 'publish'])
+            ->name('api.admin.lecons.publish');
+        Route::patch('/lecons/{id}/unpublish', [AdminLeconController::class, 'unpublish'])
+            ->name('api.admin.lecons.unpublish');
+
+        // Quiz (admin)
+        Route::get('/quizzes', [AdminQuizController::class, 'index'])
+            ->name('api.admin.quizzes.index');
+        Route::get('/quizzes/{id}', [AdminQuizController::class, 'show'])
+            ->name('api.admin.quizzes.show');
+        Route::post('/lecons/{leconId}/quiz', [AdminQuizController::class, 'store'])
+            ->name('api.admin.quizzes.store');
+        Route::put('/quizzes/{id}', [AdminQuizController::class, 'update'])
+            ->name('api.admin.quizzes.update');
+        Route::delete('/quizzes/{id}', [AdminQuizController::class, 'destroy'])
+            ->name('api.admin.quizzes.destroy');
+
+        // Questions (admin)
+        Route::post('/quizzes/{quizId}/questions', [AdminQuizController::class, 'addQuestion'])
+            ->name('api.admin.questions.store');
+        Route::put('/questions/{id}', [AdminQuizController::class, 'updateQuestion'])
+            ->name('api.admin.questions.update');
+        Route::delete('/questions/{id}', [AdminQuizController::class, 'destroyQuestion'])
+            ->name('api.admin.questions.destroy');
+
+        // Users (admin)
+        Route::get('/users', [UserController::class, 'index'])
+            ->name('api.admin.users.index');
+        Route::get('/users/{id}', [UserController::class, 'show'])
+            ->name('api.admin.users.show');
+        Route::put('/users/{id}', [UserController::class, 'update'])
+            ->name('api.admin.users.update');
+        Route::delete('/users/{id}', [UserController::class, 'destroy'])
+            ->name('api.admin.users.destroy');
+        Route::patch('/users/{id}/role', [UserController::class, 'updateRole'])
+            ->name('api.admin.users.role');
     });
     
 });
