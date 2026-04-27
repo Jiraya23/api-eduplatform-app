@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CategorieController;
 use App\Http\Controllers\Api\FormationController;
 use App\Http\Controllers\Api\InscriptionController;
 use App\Http\Controllers\Api\LeconController;
+use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\QuizController;
 use Illuminate\Support\Facades\Route;
 
@@ -95,6 +96,18 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         // Inscriptions (gestion)
         Route::get('/formations/{formationId}/inscriptions', [InscriptionController::class, 'byFormation'])
             ->name('api.admin.inscriptions.by-formation');
+
+        // Modules
+        Route::get('/formations/{formationId}/modules', [ModuleController::class, 'index'])
+            ->name('api.admin.modules.index');
+        Route::post('/formations/{formationId}/modules', [ModuleController::class, 'store'])
+            ->name('api.admin.modules.store');
+        Route::patch('/formations/{formationId}/modules/reorder', [ModuleController::class, 'reorder'])
+            ->name('api.admin.modules.reorder');
+        Route::put('/modules/{id}', [ModuleController::class, 'update'])
+            ->name('api.admin.modules.update');
+        Route::delete('/modules/{id}', [ModuleController::class, 'destroy'])
+            ->name('api.admin.modules.destroy');
     });
     
 });

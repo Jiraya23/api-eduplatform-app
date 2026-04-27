@@ -8,12 +8,14 @@ use App\Contracts\Repositories\CategorieRepositoryInterface;
 use App\Contracts\Repositories\FormationRepositoryInterface;
 use App\Contracts\Repositories\InscriptionRepositoryInterface;
 use App\Contracts\Repositories\LeconRepositoryInterface;
+use App\Contracts\Repositories\ModuleRepositoryInterface;
 use App\Contracts\Repositories\QuizRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Repositories\Eloquent\CategorieRepository;
 use App\Repositories\Eloquent\FormationRepository;
 use App\Repositories\Eloquent\InscriptionRepository;
 use App\Repositories\Eloquent\LeconRepository;
+use App\Repositories\Eloquent\ModuleRepository;
 use App\Repositories\Eloquent\QuizRepository;
 use App\Repositories\Eloquent\UserRepository;
 use Illuminate\Support\ServiceProvider;
@@ -63,6 +65,12 @@ final class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(
             InscriptionRepositoryInterface::class,
             InscriptionRepository::class
+        );
+
+        // Module
+        $this->app->bind(
+            ModuleRepositoryInterface::class,
+            ModuleRepository::class
         );
 
         // Quiz
