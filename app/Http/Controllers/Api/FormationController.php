@@ -110,17 +110,19 @@ final class FormationController extends Controller
         
         try {
             $this->formationService->enrollUser($userId, $id);
-            
-            $formation = $this->formationService->getFormationDetail($id);
-            
-            return $this->successResponse(
-                new FormationResource($formation),
-                'Inscription réussie'
-            );
-            
         } catch (\RuntimeException $e) {
-            return $this->errorResponse($e->getMessage());
+            // Déjà inscrit — pas une erreur, on continue
+            if (!str_contains($e->getMessage(), 'inscrit')) {
+                return $this->errorResponse($e->getMessage());
+            }
         }
+
+        $formation = $this->formationService->getFormationDetail($id);
+
+        return $this->successResponse(
+            new FormationResource($formation),
+            'Accès à la formation accordé'
+        );
     }
 
     // ============================================================

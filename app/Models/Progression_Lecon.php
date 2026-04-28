@@ -11,7 +11,7 @@ class ProgressionLecon extends Model
 {
     use HasFactory, HasJoinedTableInheritance;
 
-    protected $table = 'progression_lecons';
+    protected $table = 'progression__lecons';
 
     protected $fillable = [
         'base_entity_id',

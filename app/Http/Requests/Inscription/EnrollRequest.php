@@ -21,28 +21,15 @@ final class EnrollRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'formation_id' => ['required', 'integer', 'exists:formations,id'],
-            'agree_terms' => ['required', 'accepted'],
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'formation_id.required' => 'Formation requise',
-            'formation_id.exists' => 'Formation non trouvée',
-            'agree_terms.required' => 'Vous devez accepter les conditions',
-            'agree_terms.accepted' => 'Vous devez accepter les conditions',
-        ];
+        return [];
     }
 
     /**
-     * Récupérer l'ID formation
+     * Récupérer l'ID formation depuis la route
      */
     public function getFormationId(): int
     {
-        return (int) $this->input('formation_id');
+        return (int) $this->route('id');
     }
 
     /**

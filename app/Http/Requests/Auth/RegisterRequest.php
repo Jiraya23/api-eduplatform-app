@@ -25,14 +25,9 @@ final class RegisterRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-]+$/u'],
             'last_name' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-]+$/u'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)
-                ->mixedCase()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            ],
-            'password_confirmation' => ['required', 'same:password'],
+            'email' => ['required', 'string', 'email', 'max:30', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password_confirmation' => ['required'],
         ];
     }
 

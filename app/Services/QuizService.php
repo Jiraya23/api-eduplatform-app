@@ -60,7 +60,7 @@ final readonly class QuizService
         $results = [];
         
         foreach ($quiz->questions as $question) {
-            $userAnswer = $userAnswers[$question->id] ?? null;
+            $userAnswer = $userAnswers[(string) $question->id] ?? $userAnswers[$question->id] ?? null;
             $correct = $this->isAnswerCorrect($question, $userAnswer);
             
             if ($correct) {

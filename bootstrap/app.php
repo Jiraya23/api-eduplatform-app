@@ -42,7 +42,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Erreur 401 — Non authentifié
         $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
-            if ($request->is('api/*')) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Non authentifié. Veuillez vous connecter.',
+                ], 401);
+            }
+        });
+
+        // RouteNotFoundException — route nommée introuvable (ex: route('connexion'))
+        $exceptions->render(function (\Symfony\Component\Routing\Exception\RouteNotFoundException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Non authentifié. Veuillez vous connecter.',

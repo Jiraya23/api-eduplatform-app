@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
         // 2. Créer un admin par défaut
         $this->call(AdminUserSeeder::class);
 
-        // 3. Données de test (optionnel)
-        // $this->call(DemoDataSeeder::class);
+        // 3. Données de test
+        $this->call(FormationSeeder::class);
     }
 }
