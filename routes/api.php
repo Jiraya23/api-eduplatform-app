@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\AdminLeconController;
 use App\Http\Controllers\Api\AdminQuizController;
 use App\Http\Controllers\Api\AdminRessourceController;
 use App\Http\Controllers\Api\FileUploadController;
+use App\Http\Controllers\Api\PdfController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\UserController;
@@ -52,15 +53,18 @@ Route::get('/formations/{id}', [FormationController::class, 'show'])->name('api.
 Route::get('/categories', [CategorieController::class, 'index'])->name('api.categories.index');
 Route::get('/categories/{id}/formations', [CategorieController::class, 'formations'])->name('api.categories.formations');
 
+// Fichiers (PDF, images, etc.) - accessible publiquement
+Route::get('/files/{path}', [PdfController::class, 'serve'])->where('path', '.*')->name('api.files.serve');
+
 // ============================================================
 // ROUTES PROTÉGÉES (Sanctum + Rate Limit 60/min)
 // ============================================================
 Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
-    
+
     // User courant
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
-    
+
     // Enrollment direct sur formation
     Route::post('/formations/{id}/enroll', [FormationController::class, 'enroll'])->name('api.formations.enroll');
 
@@ -69,22 +73,22 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::get('/me/stats', [InscriptionController::class, 'myStats'])->name('api.me.stats');
     Route::post('/inscriptions', [InscriptionController::class, 'store'])->name('api.inscriptions.store');
     Route::delete('/inscriptions/{formationId}', [InscriptionController::class, 'destroy'])->name('api.inscriptions.destroy');
-    
+
     // Progression leçons
     Route::get('/lecons/{id}', [LeconController::class, 'show'])->name('api.lecons.show');
     Route::get('/lecons/{id}/next', [LeconController::class, 'next'])->name('api.lecons.next');
     Route::get('/lecons/{id}/previous', [LeconController::class, 'previous'])->name('api.lecons.previous');
     Route::post('/lecons/{id}/complete', [LeconController::class, 'complete'])->name('api.lecons.complete');
-    
+
     // Quiz
     Route::get('/lecons/{leconId}/quiz', [QuizController::class, 'show'])->name('api.quiz.show');
     Route::post('/quizzes/{quizId}/submit', [QuizController::class, 'submit'])->name('api.quiz.submit');
-    
+
     // ============================================================
     // ROUTES ADMIN (rôle: super_admin ou admin)
     // ============================================================
     Route::middleware('role:super_admin|admin')->prefix('admin')->group(function () {
-        
+
         // Formations
         Route::get('/formations', [FormationController::class, 'index'])->name('api.admin.formations.index');
         Route::post('/formations', [FormationController::class, 'store'])->name('api.admin.formations.store');
@@ -92,12 +96,12 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         Route::delete('/formations/{id}', [FormationController::class, 'destroy'])->name('api.admin.formations.destroy');
         Route::patch('/formations/{id}/publish', [FormationController::class, 'publish'])->name('api.admin.formations.publish');
         Route::patch('/formations/{id}/unpublish', [FormationController::class, 'unpublish'])->name('api.admin.formations.unpublish');
-        
+
         // Catégories
         Route::post('/categories', [CategorieController::class, 'store'])->name('api.admin.categories.store');
         Route::put('/categories/{id}', [CategorieController::class, 'update'])->name('api.admin.categories.update');
         Route::delete('/categories/{id}', [CategorieController::class, 'destroy'])->name('api.admin.categories.destroy');
-        
+
         // Inscriptions (gestion)
         Route::get('/formations/{formationId}/inscriptions', [InscriptionController::class, 'byFormation'])
             ->name('api.admin.inscriptions.by-formation');
@@ -174,7 +178,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
         Route::patch('/users/{id}/role', [UserController::class, 'updateRole'])
             ->name('api.admin.users.role');
     });
-    
+
 });
 
 // ============================================================

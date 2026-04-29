@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+          // ── CORS ───────────────────────────────────────
+        $middleware->prepend(\Illuminate\Http\Middleware\HandleCors::class);
+
           // ── Alias des middlewares Spatie ───────────────
         // Ces alias permettent d'écrire dans les routes :
         // ->middleware('role:admin')

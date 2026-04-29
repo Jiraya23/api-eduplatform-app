@@ -57,14 +57,14 @@ final class LeconResource extends JsonResource
                 'id' => $r->id,
                 'nom' => $r->nom,
                 'title' => $r->nom, // Pour compatibilité frontend
-                'url' => $r->url && !str_starts_with($r->url, 'http') ? url($r->url) : $r->url,
+                'url' => $this->buildResourceUrl($r->url),
                 'type' => $r->type,
                 'size' => 'PDF', // Valeur par défaut, à améliorer si besoin
             ])),
             'resources' => $this->whenLoaded('ressources', fn() => $this->ressources->map(fn($r) => [
                 'id' => $r->id,
                 'title' => $r->nom,
-                'url' => $r->url && !str_starts_with($r->url, 'http') ? url($r->url) : $r->url,
+                'url' => $this->buildResourceUrl($r->url),
                 'type' => $r->type,
                 'size' => 'PDF',
             ])),
@@ -92,5 +92,57 @@ final class LeconResource extends JsonResource
         }
 
         return 0;
+    }
+
+    /**
+     * Construire l'URL de la ressource via l'endpoint /api/files
+     */
+    private function buildResourceUrl(?string $url): ?string
+    {
+        if (!$url) {
+            return null;
+        }
+
+        // Logger le chemin d'entrée
+        \Log::debug('buildResourceUrl input', ['url' => $url]);
+
+        // Si c'est déjà une URL HTTP complète, retourner tel quel
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+
+        // Convertir les chemins absolus du système de fichiers (Windows/Unix)
+        // Ex: C:/projet-formation/api-eduplatform-app/storage/app/public/ressources/file.pdf
+        // ou C:\projet-formation\api-eduplatform-app\storage\app\public\ressources\file.pdf
+        // ou /var/www/html/storage/app/public/ressources/file.pdf
+        
+        // Normaliser les séparateurs Windows
+        $normalizedUrl = str_replace('\\', '/', $url);
+        
+        if (str_contains($normalizedUrl, 'storage/app/public/')) {
+            // Extraire la partie après storage/app/public/
+            $storagePath = 'storage/app/public/';
+            $pos = strpos($normalizedUrl, $storagePath);
+            if ($pos !== false) {
+                $filePath = substr($normalizedUrl, $pos + strlen($storagePath));
+                $result = url("/api/files/{$filePath}");
+                \Log::debug('buildResourceUrl converted (absolute path)', ['input' => $url, 'output' => $result]);
+                return $result;
+            }
+        }
+
+        // Convertir les chemins de /storage/* vers /api/files/*
+        if (str_starts_with($normalizedUrl, '/storage/')) {
+            // Extraire le chemin du fichier après /storage/
+            $filePath = substr($normalizedUrl, strlen('/storage/'));
+            $result = url("/api/files/{$filePath}");
+            \Log::debug('buildResourceUrl converted (storage path)', ['input' => $url, 'output' => $result]);
+            return $result;
+        }
+
+        // Si c'est un chemin relatif, le préfixer avec le domaine
+        $result = url($normalizedUrl);
+        \Log::debug('buildResourceUrl converted (relative path)', ['input' => $url, 'output' => $result]);
+        return $result;
     }
 }
