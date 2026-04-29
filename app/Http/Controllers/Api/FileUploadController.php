@@ -44,8 +44,8 @@ final class FileUploadController extends Controller
             return $this->errorResponse('Échec de l\'upload', 500);
         }
 
-        // Générer l'URL publique
-        $url = asset('storage/' . $folder . '/' . $filename);
+        // Générer l'URL publique via l'endpoint /api/files (compatible CORS)
+        $url = url("/api/files/{$folder}/{$filename}");
 
         return $this->successResponse([
             'filename' => $filename,

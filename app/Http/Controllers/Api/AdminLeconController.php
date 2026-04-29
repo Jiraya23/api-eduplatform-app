@@ -32,10 +32,10 @@ final class AdminLeconController extends Controller
      * GET /api/admin/lecons/{id}
      * Récupérer une leçon individuelle
      */
-    public function show(int $id): JsonResponse
+    public function show($id): JsonResponse
     {
         try {
-            $lecon = $this->adminLeconService->getLecon($id);
+            $lecon = $this->adminLeconService->getLecon((int) $id);
 
             return $this->successResponse(
                 new LeconResource($lecon->load(['ressources', 'quiz'])),
@@ -51,10 +51,10 @@ final class AdminLeconController extends Controller
      * GET /api/admin/modules/{moduleId}/lecons
      * Liste toutes les leçons d'un module (tous statuts)
      */
-    public function index(int $moduleId): JsonResponse
+    public function index($moduleId): JsonResponse
     {
         try {
-            $lecons = $this->adminLeconService->getByModule($moduleId);
+            $lecons = $this->adminLeconService->getByModule((int) $moduleId);
 
             return $this->successResponse(
                 LeconResource::collection($lecons),
@@ -70,11 +70,11 @@ final class AdminLeconController extends Controller
      * POST /api/admin/modules/{moduleId}/lecons
      * Créer une leçon dans un module
      */
-    public function store(StoreLeconRequest $request, int $moduleId): JsonResponse
+    public function store(StoreLeconRequest $request, $moduleId): JsonResponse
     {
         try {
             $lecon = $this->adminLeconService->createLecon(
-                $moduleId,
+                (int) $moduleId,
                 $request->getLeconData()
             );
 
@@ -92,10 +92,10 @@ final class AdminLeconController extends Controller
      * PUT /api/admin/lecons/{id}
      * Mettre à jour une leçon
      */
-    public function update(UpdateLeconRequest $request, int $id): JsonResponse
+    public function update(UpdateLeconRequest $request, $id): JsonResponse
     {
         try {
-            $lecon = $this->adminLeconService->updateLecon($id, $request->getLeconData());
+            $lecon = $this->adminLeconService->updateLecon((int) $id, $request->getLeconData());
 
             return $this->successResponse(
                 new LeconResource($lecon->load('ressources', 'quiz')),
@@ -111,10 +111,10 @@ final class AdminLeconController extends Controller
      * DELETE /api/admin/lecons/{id}
      * Supprimer une leçon
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy($id): JsonResponse
     {
         try {
-            $this->adminLeconService->deleteLecon($id);
+            $this->adminLeconService->deleteLecon((int) $id);
 
             return $this->successResponse(message: 'Leçon supprimée');
 
@@ -127,10 +127,10 @@ final class AdminLeconController extends Controller
      * PATCH /api/admin/lecons/{id}/publish
      * Publier une leçon
      */
-    public function publish(int $id): JsonResponse
+    public function publish($id): JsonResponse
     {
         try {
-            $lecon = $this->adminLeconService->publishLecon($id);
+            $lecon = $this->adminLeconService->publishLecon((int) $id);
 
             return $this->successResponse(
                 new LeconResource($lecon),
@@ -146,10 +146,10 @@ final class AdminLeconController extends Controller
      * PATCH /api/admin/lecons/{id}/unpublish
      * Dépublier une leçon
      */
-    public function unpublish(int $id): JsonResponse
+    public function unpublish($id): JsonResponse
     {
         try {
-            $lecon = $this->adminLeconService->unpublishLecon($id);
+            $lecon = $this->adminLeconService->unpublishLecon((int) $id);
 
             return $this->successResponse(
                 new LeconResource($lecon),

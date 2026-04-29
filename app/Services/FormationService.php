@@ -31,9 +31,9 @@ final readonly class FormationService
     /**
      * Récupérer les formations pour le catalogue public
      */
-    public function getCatalogue(int $perPage = 9): LengthAwarePaginator
+    public function getCatalogue(int $perPage = 9, array $filters = []): LengthAwarePaginator
     {
-        return $this->formationRepository->getPublished($perPage);
+        return $this->formationRepository->getPublished($perPage, $filters);
     }
 
     /**

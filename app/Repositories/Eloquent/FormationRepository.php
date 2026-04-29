@@ -24,14 +24,26 @@ final class FormationRepository implements FormationRepositoryInterface
             ->paginate($perPage);
     }
 
-    public function getPublished(int $perPage = 10): LengthAwarePaginator
+    public function getPublished(int $perPage = 10, array $filters = []): LengthAwarePaginator
     {
-        return $this->model
+        $query = $this->model
             ->with(['categorie'])
             ->publiee()
-            ->withTimestamps()
-            ->orderBy('created_at', 'desc')
-            ->paginate($perPage);
+            ->withTimestamps();
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('titre', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if (!empty($filters['niveau'])) {
+            $query->where('niveau', $filters['niveau']);
+        }
+
+        return $query->orderBy('created_at', 'desc')->paginate($perPage);
     }
 
     public function getFeatured(int $limit = 6): Collection

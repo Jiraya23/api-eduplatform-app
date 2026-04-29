@@ -29,12 +29,12 @@ final class LeconController extends Controller
      * GET /api/lecons/{id}
      * Détail d'une leçon (accès réservé aux inscrits)
      */
-    public function show(int $id): JsonResponse
+    public function show($id): JsonResponse
     {
         $userId = request()->user()->id;
 
         try {
-            $lecon = $this->leconService->getLeconForUser($id, $userId);
+            $lecon = $this->leconService->getLeconForUser((int) $id, $userId);
 
             if (!$lecon) {
                 return $this->notFoundResponse('Leçon non trouvée');
@@ -54,9 +54,9 @@ final class LeconController extends Controller
      * GET /api/lecons/{id}/next
      * Leçon suivante
      */
-    public function next(int $id): JsonResponse
+    public function next($id): JsonResponse
     {
-        $next = $this->leconService->getNextLecon($id);
+        $next = $this->leconService->getNextLecon((int) $id);
 
         if (!$next) {
             return $this->successResponse(null, 'Dernière leçon atteinte');
@@ -72,9 +72,9 @@ final class LeconController extends Controller
      * GET /api/lecons/{id}/previous
      * Leçon précédente
      */
-    public function previous(int $id): JsonResponse
+    public function previous($id): JsonResponse
     {
-        $prev = $this->leconService->getPreviousLecon($id);
+        $prev = $this->leconService->getPreviousLecon((int) $id);
 
         if (!$prev) {
             return $this->successResponse(null, 'Première leçon');
@@ -90,12 +90,12 @@ final class LeconController extends Controller
      * POST /api/lecons/{id}/complete
      * Marquer comme complétée
      */
-    public function complete(int $id): JsonResponse
+    public function complete($id): JsonResponse
     {
         $userId = request()->user()->id;
 
         try {
-            $this->leconService->completeLecon($id, $userId);
+            $this->leconService->completeLecon((int) $id, $userId);
 
             return $this->successResponse(message: 'Leçon marquée comme complétée');
 

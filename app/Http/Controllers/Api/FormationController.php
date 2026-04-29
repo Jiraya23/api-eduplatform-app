@@ -34,8 +34,13 @@ final class FormationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = $request->input('per_page', 9);
-        
-        $formations = $this->formationService->getCatalogue($perPage);
+
+        $filters = array_filter([
+            'search' => $request->input('search'),
+            'niveau' => $request->input('niveau'),
+        ]);
+
+        $formations = $this->formationService->getCatalogue($perPage, $filters);
         
         return $this->paginatedResponse(
             FormationResource::collection($formations),

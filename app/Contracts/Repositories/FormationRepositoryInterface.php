@@ -18,7 +18,7 @@ interface FormationRepositoryInterface
     /**
      * Récupérer les formations publiées
      */
-    public function getPublished(int $perPage = 10): LengthAwarePaginator;
+    public function getPublished(int $perPage = 10, array $filters = []): LengthAwarePaginator;
 
     /**
      * Récupérer les formations en vedette

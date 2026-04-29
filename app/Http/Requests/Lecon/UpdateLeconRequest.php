@@ -34,8 +34,8 @@ final class UpdateLeconRequest extends FormRequest
             'key_principles.*.title'       => ['required_with:key_principles', 'string', 'max:100'],
             'key_principles.*.description' => ['required_with:key_principles', 'string'],
             'key_takeaway'                 => ['sometimes', 'nullable', 'string', 'max:500'],
-            'video_url'                    => ['sometimes', 'nullable', 'url', 'max:500'], // Alias pour url_video
-            'url_video'                    => ['sometimes', 'nullable', 'url', 'max:500'],
+            'video_url'                    => ['sometimes', 'nullable', 'string', 'max:1000'], // Alias pour url_video
+            'url_video'                    => ['sometimes', 'nullable', 'string', 'max:1000'],
             'duree'                        => ['sometimes', 'nullable', 'integer', 'min:0'], // Alias pour duree_minutes
             'duree_minutes'                => ['sometimes', 'nullable', 'integer', 'min:0'],
             'duree_affichage'              => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,2}:\d{2}$/'],
@@ -59,18 +59,20 @@ final class UpdateLeconRequest extends FormRequest
     public function getLeconData(): array
     {
         // Mapper les champs frontend vers les champs base de données
-        $data = array_filter([
-            'titre'                => $this->input('titre'),
-            'contenu_texte'        => $this->input('description') ?? $this->input('contenu_texte'),
-            'contenu_sections'     => $this->input('contenu_sections'),
-            'key_principles'       => $this->input('key_principles'),
-            'key_takeaway'         => $this->input('key_takeaway'),
-            'url_video'            => $this->input('video_url') ?? $this->input('url_video'),
-            'duree_affichage'      => $this->input('duree_affichage'),
-            'duree_video_secondes' => $this->input('duree_video_secondes'),
-            'ordre'                => $this->input('ordre'),
-            'status'               => $this->input('status'),
-        ], fn ($v) => $v !== null);
+        $data = [];
+
+        if ($this->has('titre'))              $data['titre']                = $this->input('titre');
+        if ($this->has('description') || $this->has('contenu_texte'))
+                                              $data['contenu_texte']        = $this->input('description') ?? $this->input('contenu_texte');
+        if ($this->has('contenu_sections'))   $data['contenu_sections']     = $this->input('contenu_sections');
+        if ($this->has('key_principles'))     $data['key_principles']       = $this->input('key_principles');
+        if ($this->has('key_takeaway'))       $data['key_takeaway']         = $this->input('key_takeaway');
+        if ($this->has('video_url') || $this->has('url_video'))
+                                              $data['url_video']            = $this->input('video_url') ?? $this->input('url_video');
+        if ($this->has('duree_affichage'))    $data['duree_affichage']      = $this->input('duree_affichage');
+        if ($this->has('duree_video_secondes')) $data['duree_video_secondes'] = $this->input('duree_video_secondes');
+        if ($this->has('ordre'))              $data['ordre']                = $this->input('ordre');
+        if ($this->has('status'))             $data['status']               = $this->input('status');
 
         // Gérer duree_minutes → duree_affichage (conversion minutes → HH:MM)
         $dureeMinutes = $this->input('duree') ?? $this->input('duree_minutes');

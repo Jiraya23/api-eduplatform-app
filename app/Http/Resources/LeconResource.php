@@ -19,11 +19,8 @@ final class LeconResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // Construire l'URL complète pour la vidéo
-        $videoUrl = $this->url_video;
-        if ($videoUrl && !str_starts_with((string) $videoUrl, 'http')) {
-            $videoUrl = url($videoUrl);
-        }
+        // Construire l'URL complète pour la vidéo (avec gestion des chemins malformés)
+        $videoUrl = $this->buildResourceUrl($this->url_video);
 
         $description = $this->contenu_texte ?? '';
         $durationMinutes = $this->resolveDurationMinutes();
@@ -106,8 +103,23 @@ final class LeconResource extends JsonResource
         // Logger le chemin d'entrée
         \Log::debug('buildResourceUrl input', ['url' => $url]);
 
-        // Si c'est déjà une URL HTTP complète, retourner tel quel
+        // Détecter les URLs malformées contenant un chemin absolu Windows/Unix après http://
+        // Ex: http://localhost:8000/c:\projet-formation\...\storage\app\public\videos\file.mp4
         if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            $parsed = parse_url($url);
+            $path = $parsed['path'] ?? '';
+
+            // Si le chemin contient un chemin absolu du système de fichiers
+            if (str_contains($path, 'storage/app/public/') || str_contains($path, 'storage\\app\\public\\')) {
+                $normalizedPath = str_replace('\\', '/', $path);
+                $pos = strpos($normalizedPath, 'storage/app/public/');
+                if ($pos !== false) {
+                    $filePath = substr($normalizedPath, $pos + strlen('storage/app/public/'));
+                    return url("/api/files/{$filePath}");
+                }
+            }
+
+            // URL normale, retourner telle quelle
             return $url;
         }
 

@@ -52,11 +52,25 @@ final class PdfController extends Controller
             $mimeType = 'image/jpeg';
         } elseif (str_ends_with($safePath, '.gif')) {
             $mimeType = 'image/gif';
+        } elseif (str_ends_with($safePath, '.mp4')) {
+            $mimeType = 'video/mp4';
+        } elseif (str_ends_with($safePath, '.webm')) {
+            $mimeType = 'video/webm';
+        } elseif (str_ends_with($safePath, '.mov')) {
+            $mimeType = 'video/quicktime';
         }
 
-        return response($fileContent)
+        $isVideo = str_starts_with($mimeType, 'video/');
+
+        $response = response($fileContent)
             ->header('Content-Type', $mimeType)
             ->header('Content-Disposition', 'inline; filename="' . basename($safePath) . '"')
             ->header('Cache-Control', 'public, max-age=3600');
+
+        if ($isVideo) {
+            $response->header('Accept-Ranges', 'bytes');
+        }
+
+        return $response;
     }
 }
