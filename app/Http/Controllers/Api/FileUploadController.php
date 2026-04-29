@@ -25,14 +25,18 @@ final class FileUploadController extends Controller
     {
         $validated = $request->validate([
             'file' => 'required|file|max:204800', // Max 200MB
-            'type' => 'required|string|in:video,ressource',
+            'type' => 'required|string|in:video,ressource,image',
         ]);
 
         $file = $request->file('file');
         $type = $validated['type'];
 
         // Déterminer le dossier de stockage
-        $folder = $type === 'video' ? 'videos' : 'ressources';
+        $folder = match($type) {
+            'video'    => 'videos',
+            'image'    => 'images',
+            default    => 'ressources',
+        };
 
         // Générer un nom unique
         $filename = uniqid() . '_' . $file->getClientOriginalName();

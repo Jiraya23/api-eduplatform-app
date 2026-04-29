@@ -26,7 +26,7 @@ final class FormationResource extends JsonResource
             'titre' => $this->titre,
             'description' => $this->description,
             'description_detaillee' => $this->when($request->routeIs('formations.show'), $this->description_detaillee),
-            'image_url' => $this->image_url,
+            'image_url' => $this->normalizeImageUrl($this->image_url),
             'niveau' => $this->niveau,
             'duree_estimee' => $this->duree_estimee,
             'prix' => $this->prix,
@@ -42,5 +42,39 @@ final class FormationResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
+    }
+
+    private function normalizeImageUrl(?string $url): ?string
+    {
+        if (!$url) {
+            return null;
+        }
+
+        // Ignorer les blob URLs (preview locale non persistée)
+        if (str_starts_with($url, 'blob:')) {
+            return null;
+        }
+
+        // Détecter les URLs malformées avec chemin absolu Windows
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            $parsed = parse_url($url);
+            $path = str_replace('\\', '/', $parsed['path'] ?? '');
+            if (str_contains($path, 'storage/app/public/')) {
+                $pos = strpos($path, 'storage/app/public/');
+                $filePath = substr($path, $pos + strlen('storage/app/public/'));
+                return url("/api/files/{$filePath}");
+            }
+            return $url;
+        }
+
+        // Chemin absolu système de fichiers
+        $normalized = str_replace('\\', '/', $url);
+        if (str_contains($normalized, 'storage/app/public/')) {
+            $pos = strpos($normalized, 'storage/app/public/');
+            $filePath = substr($normalized, $pos + strlen('storage/app/public/'));
+            return url("/api/files/{$filePath}");
+        }
+
+        return $url;
     }
 }
