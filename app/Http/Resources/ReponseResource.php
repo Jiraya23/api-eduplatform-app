@@ -19,7 +19,7 @@ final class ReponseResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $isSubmitRoute = $request->routeIs('quizzes.submit');
+        $isSubmitRoute = $request->routeIs('api.quiz.submit');
         
         return [
             'id' => $this->id,

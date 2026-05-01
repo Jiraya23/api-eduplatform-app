@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\QuizResource;
+use App\Models\Inscription;
 use App\Services\QuizService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -63,11 +64,31 @@ final class QuizController extends Controller
 
             $quiz = $this->quizService->getQuizWithQuestions($quizId);
             $quiz->resultat = $result;
-            
-            return $this->successResponse(
-                new QuizResource($quiz),
-                'Quiz soumis'
-            );
+
+            $formationReussie = false;
+
+            // Si c'est le quiz final et que l'apprenant a réussi
+            if ($quiz->est_final && $result['passed']) {
+                $formationId = $quiz->lecon?->module?->formation_id;
+                $userId      = $request->user()->id;
+
+                if ($formationId) {
+                    Inscription::where('user_id', $userId)
+                        ->where('formation_id', $formationId)
+                        ->update([
+                            'completion_pourcentage' => 100,
+                            'certificat_delivre'     => true,
+                            'date_derniere_activite' => now(),
+                        ]);
+
+                    $formationReussie = true;
+                }
+            }
+
+            $resource = (new QuizResource($quiz))->toArray($request);
+            $resource['formation_reussie'] = $formationReussie;
+
+            return $this->successResponse($resource, 'Quiz soumis');
 
         } catch (\RuntimeException $e) {
             return $this->errorResponse($e->getMessage());

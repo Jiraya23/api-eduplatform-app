@@ -729,6 +729,9 @@ class FormationSeeder extends Seeder
 
             $this->command->info("✅ Formation créée : {$formation->titre}");
 
+            // Tracker le dernier quiz de cette formation pour le marquer comme final
+            $lastQuiz = null;
+
             foreach ($modulesData as $moduleData) {
                 $leconsData = $moduleData['lecons'];
                 unset($moduleData['lecons']);
@@ -752,7 +755,9 @@ class FormationSeeder extends Seeder
                             'lecon_id'      => $lecon->id,
                             'titre'         => "Quiz — {$lecon->titre}",
                             'score_minimal' => 70,
+                            'est_final'     => false, // Sera mis à true pour le dernier
                         ]);
+                        $lastQuiz = $quiz; // Garder référence vers le dernier quiz
 
                         $questionsData = [
                             [
@@ -801,6 +806,12 @@ class FormationSeeder extends Seeder
                         }
                     }
                 }
+            }
+
+            // Marquer le dernier quiz de cette formation comme étant le quiz final
+            if ($lastQuiz) {
+                $lastQuiz->update(['est_final' => true]);
+                $this->command->info("   🎯 Quiz final marqué pour : {$formation->titre}");
             }
         }
 
