@@ -90,7 +90,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::middleware('role:super_admin|admin')->prefix('admin')->group(function () {
 
         // Formations
-        Route::get('/formations', [FormationController::class, 'index'])->name('api.admin.formations.index');
+        Route::get('/formations', [FormationController::class, 'adminIndex'])->name('api.admin.formations.index');
         Route::post('/formations', [FormationController::class, 'store'])->name('api.admin.formations.store');
         Route::put('/formations/{id}', [FormationController::class, 'update'])->name('api.admin.formations.update');
         Route::delete('/formations/{id}', [FormationController::class, 'destroy'])->name('api.admin.formations.destroy');
