@@ -18,8 +18,7 @@ return [
 
     // Origines autorisées = nos frontends Next.js
     'allowed_origins' => [
-        'http://localhost:3000', // ← Frontend apprenant/visiteur
-        'http://localhost:3001', // ← Frontend admin
+        '*'
     ],
 
     'allowed_origins_patterns' => [],
