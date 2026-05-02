@@ -47,19 +47,13 @@ FROM php:8.3-cli-alpine AS runner
 WORKDIR /app
 
 RUN apk add --no-cache \
-    sqlite-dev \
+    sqlite-libs \
     libpng \
     oniguruma \
     libxml2
 
-RUN docker-php-ext-install \
-    pdo \
-    pdo_sqlite \
-    mbstring \
-    bcmath \
-    pcntl \
-    gd \
-    xml
+COPY --from=deps /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=deps /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 
 COPY --from=deps /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
