@@ -109,6 +109,14 @@ final readonly class FormationService
     // ============================================================
 
     /**
+     * Récupérer toutes les formations pour l'admin (paginé)
+     */
+    public function getAllPaginated(int $perPage = 15, array $filters = []): LengthAwarePaginator
+    {
+        return $this->formationRepository->getAllPaginated($perPage);
+    }
+
+    /**
      * Créer une formation (admin)
      */
     public function createFormation(array $data): Formation

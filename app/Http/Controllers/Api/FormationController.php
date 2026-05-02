@@ -135,6 +135,23 @@ final class FormationController extends Controller
     // ============================================================
 
     /**
+     * GET /api/admin/formations
+     * Liste paginée de toutes les formations (admin)
+     */
+    public function adminIndex(Request $request): JsonResponse
+    {
+        $perPage = (int) $request->input('per_page', 15);
+        $page = (int) $request->input('page', 1);
+
+        $formations = $this->formationService->getAllPaginated($perPage);
+        
+        return $this->paginatedResponse(
+            FormationResource::collection($formations),
+            'Formations récupérées'
+        );
+    }
+
+    /**
      * POST /api/admin/formations
      * Créer une formation (admin/formateur)
      * 

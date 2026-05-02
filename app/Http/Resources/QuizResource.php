@@ -19,7 +19,7 @@ final class QuizResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $isSubmitRoute = $request->routeIs('quizzes.submit');
+        $isSubmitRoute = $request->routeIs('api.quiz.submit');
         
         return [
             'id' => $this->id,
@@ -27,6 +27,7 @@ final class QuizResource extends JsonResource
             'titre' => $this->titre,
             'description' => $this->description,
             'score_minimal' => $this->score_minimal,
+            'est_final' => $this->est_final,
             'questions' => QuestionResource::collection($this->whenLoaded('questions')),
             // Seulement sur submit
             'resultat' => $this->when($isSubmitRoute && isset($this->resultat), [

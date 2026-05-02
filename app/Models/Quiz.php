@@ -19,10 +19,12 @@ class Quiz extends Model
         'lecon_id',
         'titre',
         'score_minimal',
+        'est_final',
     ];
 
     protected $casts = [
         'score_minimal' => 'integer',
+        'est_final'     => 'boolean',
     ];
 
     public function getEntityType(): string
