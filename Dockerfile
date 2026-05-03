@@ -4,10 +4,16 @@ RUN apk add --no-cache \
     bash \
     curl \
     libpng-dev \
+    libjpeg-turbo-dev \
+    freetype-dev \
     libzip-dev \
     zip \
-    unzip \
-    && docker-php-ext-install pdo pdo_mysql zip gd
+    unzip
+
+RUN docker-php-ext-install pdo pdo_mysql zip
+
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install gd
 
 # Installer Composer
 RUN curl -sS https://getcomposer.org/installer | php -- \
@@ -16,6 +22,9 @@ RUN curl -sS https://getcomposer.org/installer | php -- \
 WORKDIR /var/www
 
 COPY . .
+
+RUN mkdir -p bootstrap/cache storage/logs storage/framework/cache \
+        storage/framework/sessions storage/framework/views
 
 RUN composer install --no-dev --optimize-autoloader
 
