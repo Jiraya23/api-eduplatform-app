@@ -38,25 +38,47 @@ final class FileUploadController extends Controller
             default    => 'ressources',
         };
 
-        // Générer un nom unique
-        $filename = uniqid() . '_' . $file->getClientOriginalName();
+        // Nettoyer le nom original (sans espaces ni caractères spéciaux)
+        $originalName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $file->getClientOriginalName());
+        $ext          = $file->getClientOriginalExtension();
+        $baseName     = pathinfo($originalName, PATHINFO_FILENAME);
+        $filename     = uniqid() . '_' . $baseName . '.' . $ext;
 
-        // Stocker le fichier
-        $path = $file->storeAs("public/{$folder}", $filename);
-
-        if (!$path) {
-            return $this->errorResponse('Échec de l\'upload', 500);
+        // S'assurer que le dossier de destination existe
+        $destDir = Storage::disk('public')->path($folder);
+        if (!is_dir($destDir)) {
+            mkdir($destDir, 0755, true);
         }
 
-        // Générer l'URL publique via l'endpoint /api/files (compatible CORS)
+        // Lire les métadonnées AVANT le déplacement (le fichier tmp est supprimé après)
+        $fileSize = $file->getSize();
+        $mimeType = $file->getMimeType();
+
+        // Déplacer le fichier manuellement (contourne le bug storeAs sur Windows/XAMPP)
+        $destPath = $destDir . DIRECTORY_SEPARATOR . $filename;
+        $moved = move_uploaded_file($file->getRealPath(), $destPath);
+
+        // Fallback : si move_uploaded_file échoue, essayer storeAs
+        if (!$moved) {
+            $stored = $file->storeAs("public/{$folder}", $filename);
+            if (!$stored) {
+                return $this->errorResponse('Échec de l\'upload', 500);
+            }
+        }
+
+        // Vérifier que le fichier est bien présent sur disque
+        if (!file_exists($destPath)) {
+            return $this->errorResponse('Fichier introuvable après upload', 500);
+        }
+
         $url = url("/api/files/{$folder}/{$filename}");
 
         return $this->successResponse([
             'filename' => $filename,
             'original_name' => $file->getClientOriginalName(),
             'url' => $url,
-            'size' => $file->getSize(),
-            'mime_type' => $file->getMimeType(),
+            'size' => $fileSize,
+            'mime_type' => $mimeType,
         ], 'Fichier uploadé avec succès');
     }
 }

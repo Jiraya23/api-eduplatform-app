@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -20,7 +21,7 @@ final class PdfController extends Controller
      *
      * @param string $path - Le chemin du fichier (ex: ressources/file.pdf)
      */
-    public function serve(string $path): Response
+    public function serve(string $path): Response|StreamedResponse
     {
         // Sécurité : s'assurer qu'on ne peut pas accéder à des fichiers en dehors de storage/app/public
         $safePath = str_replace('..', '', $path);
@@ -41,36 +42,87 @@ final class PdfController extends Controller
             abort(404, 'Fichier non trouvé');
         }
 
-        // Récupérer le contenu du fichier
-        $fileContent = Storage::disk('public')->get($safePath);
+        // Chemin absolu sur le disque
+        $absolutePath = Storage::disk('public')->path($safePath);
 
         // Déterminer le type MIME
-        $mimeType = 'application/pdf';
-        if (str_ends_with($safePath, '.png')) {
-            $mimeType = 'image/png';
-        } elseif (str_ends_with($safePath, '.jpg') || str_ends_with($safePath, '.jpeg')) {
-            $mimeType = 'image/jpeg';
-        } elseif (str_ends_with($safePath, '.gif')) {
-            $mimeType = 'image/gif';
-        } elseif (str_ends_with($safePath, '.mp4')) {
-            $mimeType = 'video/mp4';
-        } elseif (str_ends_with($safePath, '.webm')) {
-            $mimeType = 'video/webm';
-        } elseif (str_ends_with($safePath, '.mov')) {
-            $mimeType = 'video/quicktime';
+        $ext = strtolower(pathinfo($safePath, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'pdf'  => 'application/pdf',
+            'png'  => 'image/png',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif'  => 'image/gif',
+            'webp' => 'image/webp',
+            'mp4'  => 'video/mp4',
+            'webm' => 'video/webm',
+            'mov'  => 'video/quicktime',
+            'avi'  => 'video/x-msvideo',
+        ];
+        $mimeType = $mimeMap[$ext] ?? 'application/octet-stream';
+        $isVideo  = str_starts_with($mimeType, 'video/');
+        $fileSize = filesize($absolutePath);
+        $filename = basename($safePath);
+
+        // ── Range Request (nécessaire pour la lecture vidéo dans le navigateur) ──
+        if ($isVideo && request()->hasHeader('Range')) {
+            $range     = request()->header('Range');
+            $ranges    = explode('=', $range, 2);
+            $positions = explode('-', $ranges[1] ?? '0-');
+            $start     = (int) ($positions[0] ?? 0);
+            $end       = isset($positions[1]) && $positions[1] !== '' ? (int) $positions[1] : $fileSize - 1;
+            $end       = min($end, $fileSize - 1);
+            $length    = $end - $start + 1;
+
+            $stream = fopen($absolutePath, 'rb');
+            fseek($stream, $start);
+
+            return response()->stream(
+                function () use ($stream, $length) {
+                    // Vider tous les buffers de sortie pour éviter le Content-Length mismatch
+                    while (ob_get_level() > 0) {
+                        ob_end_clean();
+                    }
+                    $remaining = $length;
+                    while ($remaining > 0 && !feof($stream)) {
+                        $chunk = min(1024 * 64, $remaining);
+                        echo fread($stream, $chunk);
+                        $remaining -= $chunk;
+                        flush();
+                    }
+                    fclose($stream);
+                },
+                206,
+                [
+                    'Content-Type'   => $mimeType,
+                    'Content-Range'  => "bytes {$start}-{$end}/{$fileSize}",
+                    'Content-Length' => (string) $length,
+                    'Accept-Ranges'  => 'bytes',
+                    'Cache-Control'  => 'no-store',
+                    'X-Accel-Buffering' => 'no',
+                ]
+            );
         }
 
-        $isVideo = str_starts_with($mimeType, 'video/');
+        // ── Réponse standard (stream) pour PDF et autres ──
+        $stream = fopen($absolutePath, 'rb');
 
-        $response = response($fileContent)
-            ->header('Content-Type', $mimeType)
-            ->header('Content-Disposition', 'inline; filename="' . basename($safePath) . '"')
-            ->header('Cache-Control', 'public, max-age=3600');
-
-        if ($isVideo) {
-            $response->header('Accept-Ranges', 'bytes');
-        }
-
-        return $response;
+        return response()->stream(
+            function () use ($stream) {
+                while (!feof($stream)) {
+                    echo fread($stream, 1024 * 64);
+                    flush();
+                }
+                fclose($stream);
+            },
+            200,
+            [
+                'Content-Type'        => $mimeType,
+                'Content-Length'      => $fileSize,
+                'Content-Disposition' => 'inline; filename="' . $filename . '"',
+                'Accept-Ranges'       => 'bytes',
+                'Cache-Control'       => 'public, max-age=3600',
+            ]
+        );
     }
 }

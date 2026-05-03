@@ -28,7 +28,7 @@ return [
     // Authorization: Bearer <token> doit être autorisé
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => ['Content-Range', 'Accept-Ranges', 'Content-Length', 'Content-Type'],
 
     'max_age' => 0,
 
